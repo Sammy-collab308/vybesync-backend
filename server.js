@@ -5,28 +5,49 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 
 dotenv.config();
+
 const app = express();
 
-// Middleware
-app.use(cors());
+// ✅ CORS Setup
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://vybesync-k7hyepulq-samuel-njomo-njoroges-projects.vercel.app",
+];
+
+app.use(cors({
+  origin: function(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (!allowedOrigins.includes(origin)) {
+      return callback(new Error("CORS not allowed from this origin"), false);
+    }
+    callback(null, true);
+  },
+  credentials: true,
+}));
+
 app.use(express.json());
 
-// Routes
-app.use("/auth", authRoutes);
+// ✅ Routes
+app.use("/api/auth", authRoutes);
 
-// Root route
-app.get("/", (req, res) => {
-  res.send("VybeSync Backend is running!");
+app.get("/api/test", (req, res) => {
+  res.status(200).json({ message: "API working correctly ✅" });
 });
 
-// Start server
-const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI;
+app.get("/", (req, res) => {
+  res.send("VybeSync Backend is live 🚀");
+});
 
-mongoose
-  .connect(MONGO_URI)
+// ✅ MongoDB Connection
+const PORT = process.env.PORT || 5000;
+
+mongoose.connect(process.env.MONGO_URI)
   .then(() => {
-    console.log("✅ MongoDB connected successfully");
-    app.listen(PORT, () => console.log(` Server running on port ${PORT}`));
+    console.log("✅ MongoDB connected");
+    app.listen(PORT, () => {
+      console.log(`✅ Server running on port ${PORT}`);
+    });
   })
-  .catch((err) => console.error("MongoDB connection error:", err));
+  .catch((err) => {
+    console.error("❌ MongoDB Error:", err);
+  });
